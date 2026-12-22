@@ -5,8 +5,8 @@ const TAU = Math.PI * 2;
 
 /* ---------- Etkinlik önerileri ---------- */
 const events = {
-  Konser: ['Ses her sıraya eşit ulaşsın, sahne uzaktan da görünsün.', {Ses: 'İki yanda truss’tan sarkan sistem, önde bas kabinleri', Işık: 'Truss’a asılı robot ışıklar', Sahne: 'Uzay çatı, 6 bacaklı truss, düz platform ve podyum merdiven', 'LED ekran': 'Sahne arkasında büyük ekran'}],
-  Festival: ['Geniş alan, art arda çıkan ekipler, uzun gün.', {Ses: 'Ana sistem ve arka sıralar için ek hoparlör', Işık: 'Sahne ve alan aydınlatması', Sahne: 'Uzay çatı, 6 bacaklı yüksek truss, düz platform ve podyum merdiven', 'LED ekran': 'Arkada büyük, iki yanda truss’a asılı ekran', DJ: 'Grup aralarında müzik'}],
+  Konser: ['Ses her sıraya eşit ulaşsın, sahne uzaktan da görünsün.', {Ses: 'İki yanda truss’tan sarkan sistem, önde bas kabinleri', Işık: 'Truss’a asılı robot ışıklar', Sahne: 'Uzay çatı, 6 bacaklı truss, düz platform, sağda podyum merdiven', 'LED ekran': 'Sahne arkasında büyük ekran'}],
+  Festival: ['Geniş alan, art arda çıkan ekipler, uzun gün.', {Ses: 'Ana sistem ve arka sıralar için ek hoparlör', Işık: 'Sahne ve alan aydınlatması', Sahne: 'Uzay çatı, 6 bacaklı yüksek truss, düz platform, sağda podyum merdiven', 'LED ekran': 'Arkada büyük, iki yanda truss’a asılı ekran', DJ: 'Grup aralarında müzik'}],
   Açılış: ['Kısa sürede kurulur, girişi kapatmaz, dikkat çeker.', {Ses: 'Anons ve müzik için yer sistemi', Sahne: 'Alçak podyum', 'LED ekran': 'Logo ve tanıtım videosu', DJ: 'Gün boyu müzik'}],
   Konferans: ['Önemli olan konuşmanın net anlaşılması.', {Ses: 'Kürsü ve yaka mikrofonu, salona yayılan hoparlör', Işık: 'Konuşmacıya sabit, yumuşak ışık', Sahne: 'Uzay çatı, podyum ve kürsü', 'LED ekran': 'Sunum için iki yan ekran'}],
   Düğün: ['Pistte güçlü, masalarda sohbet edilebilecek kadar ses.', {Ses: 'Piste yönlenen ana sistem', Işık: 'İlk dans ve pist ışığı', Sahne: 'Uzay çatılı orkestra sahnesi', DJ: 'Orkestra öncesi ve sonrası'}]
@@ -36,7 +36,7 @@ let current;
 function pick(n) {
   current = n; lit = null;
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n));
-  $('#mekanresim').src = `varlik/foto/kurulum-${dosya[n]}.jpg?v=3`; $('#etiketler').innerHTML = ETIKET[n].map(e => `<span data-h="${e[0]}" style="left:${e[2]}%;top:${e[3]}%">${e[1]}</span>`).join(''); light(null); videoKur();
+  $('#mekanresim').src = `varlik/foto/kurulum-${dosya[n]}.jpg?v=5`; $('#etiketler').innerHTML = ETIKET[n].map(e => `<span data-h="${e[0]}" style="left:${e[2]}%;top:${e[3]}%">${e[1]}</span>`).join(''); light(null); videoKur();
   const [t, kit] = events[n];
   $('#kit').innerHTML = `<h3>${n}</h3><p>${t}</p><div class="gear">${Object.entries(kit).map(([a, b]) => `<button type="button" data-h="${a.split(' ')[0]}" aria-pressed="false"><b>${a}</b><span>${b}</span></button>`).join('')}</div><a class="btn" href="#teklif">Bu kurulum için teklif al</a>`;
 }
@@ -51,12 +51,12 @@ const video = $('#mekanvideo'), vurgu = $('#mekanvurgu'), hareketsiz = matchMedi
 let mekanda = false; // video yalnızca bölüm ekrandayken yüklenir ve oynar
 function light(h) {
   const var_ = h && ETIKET[current].some(e => e[0] === h);
-  if (var_) vurgu.src = `varlik/foto/kurulum-${dosya[current]}-${DOSYA[h]}.jpg?v=3`;
+  if (var_) vurgu.src = `varlik/foto/kurulum-${dosya[current]}-${DOSYA[h]}.jpg?v=5`;
   vurgu.classList.toggle('acik', !!var_);
   document.querySelectorAll('#etiketler span').forEach(x => x.classList.toggle('sonuk', !!var_ && x.dataset.h !== h));
 }
 function videoKur() {
-  const yol = `varlik/video/${dosya[current]}${matchMedia('(max-width:640px)').matches ? '-k' : ''}.mp4?v=3`;
+  const yol = `varlik/video/${dosya[current]}${matchMedia('(max-width:640px)').matches ? '-k' : ''}.mp4?v=5`;
   if (hareketsiz || !mekanda) return video.pause();
   if (video.getAttribute('src') !== yol) { video.classList.remove('acik'); video.src = yol; }
   video.play().catch(() => {}); // oynatma engellenirse hazır resim kalır
@@ -273,6 +273,21 @@ function screen(x, y, w, h, r, on) {
   c.fillStyle = '#26262a'; rr(c, x - 3, y - 3, w + 6, h + 6, r + 3); c.fill();
   c.save(); rr(c, x, y, w, h, r); c.clip(); c.fillStyle = '#0b0b0d'; c.fillRect(x, y, w, h); c.globalAlpha = lv.LED; on(); c.restore();
 }
+/* Hız: yumuşak ışıklar yarım çözünürlüklü tek katmanda toplanıp bir kerede eklenir; değişmeyen parçalar hazır resimden basılır */
+const isikKat = document.createElement('canvas'), kat = {};
+function isikla(ciz) {
+  const ana = c, o = card ? 1 : .4, w = Math.ceil(W * o), h = Math.ceil(H * o); c = isikKat.getContext('2d');
+  if (isikKat.width !== w || isikKat.height !== h) { isikKat.width = w; isikKat.height = h; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); c.setTransform(o, 0, 0, o, 0, 0); c.globalCompositeOperation = 'lighter';
+  ciz(); c = ana; c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.drawImage(isikKat, 0, 0, w / o, h / o); c.globalCompositeOperation = 'source-over';
+}
+function sabit(ad, ciz, dilim) { // dilim: yalnız bu dikey şeritler basılır [x, genişlik]
+  if (card) return ciz();
+  const k = kat[ad] ||= {t: document.createElement('canvas')}, anahtar = [W, H, scale, lv.Sahne.toFixed(3)].join();
+  if (k.a !== anahtar) { k.a = anahtar; k.t.width = cv.width; k.t.height = cv.height; const ana = c; c = k.t.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); ciz(); c = ana; }
+  if (!dilim) return c.drawImage(k.t, 0, 0, cv.width / scale, cv.height / scale);
+  for (const [x, w] of dilim) { const a = Math.max(0, Math.floor(x * scale)), b = Math.min(cv.width, Math.ceil((x + w) * scale)); c.drawImage(k.t, a, 0, b - a, cv.height, a / scale, 0, (b - a) / scale, cv.height / scale); }
+}
 function draw(t) {
   const ease = card ? 0 : 1 - Math.exp(-Math.min(.25, Math.max(0, t - drawnAt)) * 10); if (!card) drawnAt = t; // kare hızından bağımsız geçiş
   for (const n in goal) lv[n] += (goal[n] - lv[n]) * ease;
@@ -284,15 +299,19 @@ function draw(t) {
   let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d0e11'); g.addColorStop(.55, '#191a1e'); g.addColorStop(1, '#101114'); if (card?.sky) { g = c.createLinearGradient(0, 0, 0, deck); card.sky.forEach((q, i) => g.addColorStop(i / 2, q)); } c.fillStyle = g; c.fillRect(0, 0, W, H); if (card?.sky) { c.fillStyle = '#1d1a19'; c.fillRect(0, deck, W, H); }
   const glow = (i, x, y, w, h, a) => { c.globalAlpha = Math.min(1, a); c.drawImage(glows[i], x - w / 2, y - h / 2, w, h); };
   const [la, lb, lf] = look(t), renkli = (j, ciz) => { if (card) return ciz(card.tones[j % 3], 1); if (lf < 1) ciz(la[j], 1 - lf); if (lf > 0) ciz(lb[j], lf); };
+  // sahne arkasında yerden yukarı vuran ışıklar
+  const yn = mob ? 6 : 10, yer = card ? [] : Array.from({length: yn}, (_, i) => { const o = i / (yn - 1) * 2 - 1; return {x: cx + o * sw * .31, a: o * .2 + Math.sin(t * .5 + i * .8) * .14}; });
+  isikla(() => {
   // arka fon ve sis
-  c.globalCompositeOperation = 'lighter';
   glow(0, cx, back - room * .3, sw * 1.35, room * 2, card ? .14 + .34 * L + .06 * k : .1 + .16 * L + .05 * k);
   glow(2, x0 + sw * .1, back - room * .2, sw * .8, room * 1.6, .22 * L); glow(2, x1 - sw * .1, back - room * .2, sw * .8, room * 1.6, .22 * L);
   if (!card) for (const [j, s] of [[2, -1], [3, 1]]) renkli(j, (q, a) => { glow(q, cx + s * sw * .3, back - room * .34, sw * .85, room * 1.7, .5 * L * a); glow(q, cx + s * sw * .22, back, sw * .6, room * .5, .34 * L * a); }); // fon boyası
   for (let i = 0; i < 5; i++) glow(1, cx + Math.sin(t * .07 + i * 2.1) * sw * .5, back - room * (.12 + .1 * i), sw * .55, room * .42, .07 * L);
-  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  if (L > .01) for (const b of yer) renkli(4, (q, a) => { const len = room * 1.25; c.save(); c.translate(b.x, back); c.rotate(Math.PI + b.a); c.globalAlpha = L * a * (.5 + .2 * k); c.drawImage(beams[q], -len * .12, 0, len * .24, len); c.restore(); });
+  });
   // sahne zemini: kavisli ön kenar
   const dh = 26 * u + 8, inset = 34 * u, edge = () => c.quadraticCurveTo(cx, deck + bow * 2, x0 - 14, deck);
+  sabit('iskelet', () => {
   g = c.createLinearGradient(0, back, 0, deck + bow); g.addColorStop(0, '#1d1d21'); g.addColorStop(1, '#303035'); c.fillStyle = g;
   c.beginPath(); c.moveTo(x0 + inset, back); c.lineTo(x1 - inset, back); c.lineTo(x1 + 14, deck); edge(); c.fill();
   // kemer çatı ve kuleler
@@ -303,9 +322,7 @@ function draw(t) {
   for (let i = 0; i <= seg; i++) c[i ? 'lineTo' : 'moveTo'](x0 + sw * i / seg, ry(i / seg) + (i % 2 ? d : 0));
   for (const x of [x0, x1 - d]) { const a = ry(0), n = Math.max(2, Math.round((deck - a) / d / 1.3)); c.moveTo(x, a); c.lineTo(x, deck); c.moveTo(x + d, a); c.lineTo(x + d, deck); for (let i = 0; i <= n; i++) c[i ? 'lineTo' : 'moveTo'](x + (i % 2 ? d : 0), a + (deck - a) * i / n); }
   c.stroke();
-  // sahne arkasında yerden yukarı vuran ışıklar
-  const yn = mob ? 6 : 10, yer = card ? [] : Array.from({length: yn}, (_, i) => { const o = i / (yn - 1) * 2 - 1; return {x: cx + o * sw * .31, a: o * .2 + Math.sin(t * .5 + i * .8) * .14}; });
-  if (L > .01) { c.globalCompositeOperation = 'lighter'; for (const b of yer) renkli(4, (q, a) => { const len = room * 1.25; c.save(); c.translate(b.x, back); c.rotate(Math.PI + b.a); c.globalAlpha = L * a * (.5 + .2 * k); c.drawImage(beams[q], -len * .12, 0, len * .24, len); c.restore(); }); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  });
   // ekranlar
   const free = back - roof - d, lh = Math.min(free * .7, sw * (mob ? .5 : .4) * LH / LW), lw = lh * LW / LH, ly = roof + d + (free - lh) * .16, lx = cx - lw / 2;
   c.globalCompositeOperation = 'lighter'; glow(1, cx, ly + lh / 2, lw * 1.9, lh * 2.1, .2 * V); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -321,20 +338,11 @@ function draw(t) {
   c.globalAlpha = .16 * V; c.translate(0, back * 2 + 4); c.scale(1, -1); c.drawImage(led, lx - lw * .04, back - bow, lw * 1.08, bow + 4 + lh * .25); c.restore();
   // yer ışıklarının gövdeleri ve sahne arkasındaki renkli LED barlar
   for (const b of yer) { const z = 7 * u + 2; c.fillStyle = '#26262a'; rr(c, b.x - z, back - z * .5, z * 2, z * 1.3, z * .3); c.fill(); }
-  c.globalCompositeOperation = 'lighter'; for (const b of yer) renkli(4, (q, a) => glow(q, b.x, back - 2, 52 * u + 16, 52 * u + 16, .8 * L * a)); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   // truss'taki ışıklar: robotlar, aralarında boya (par) ışıkları, iki yanda blinder
-  const n = card ? 7 : mob ? 8 : 14, uc = .17; c.globalCompositeOperation = 'lighter'; // uc: hoparlörlerin önü boş kalsın
+  const n = card ? 7 : mob ? 8 : 14, uc = .17; // uc: hoparlörlerin önü boş kalsın
   const heads = Array.from({length: n}, (_, i) => { const p = uc + (1 - 2 * uc) * i / (n - 1), m = i < n / 2 ? i : n - 1 - i, sd = i < n / 2 ? 1 : -1; return {x: x0 + sw * p, y: ry(p) + d + 10 * u + 2, a: sd * (Math.sin(t * .42 + m * .55) * .3 + .08), j: card ? m : m % 2, beyaz: !card && m % 4 === 3}; });
   const renk = (b, ciz) => b.beyaz ? ciz(1, .8) : renkli(b.j, ciz);
-  if (L > .01) for (const b of heads) renk(b, (q, a) => {
-    const len = H * (mob ? 1.05 : .95); c.save(); c.translate(b.x, b.y); c.rotate(-b.a); c.globalAlpha = L * a * (.62 + .2 * k); c.drawImage(beams[q], -len * .14, 0, len * .28, len); c.restore();
-    const hitX = b.x + Math.tan(b.a) * (deck - b.y); if (hitX > x0 && hitX < x1) glow(q, hitX, deck - room * .03, 150 * u + 24, 34 * u + 8, .42 * L * a);
-  });
   const parlar = card ? [] : heads.slice(1).map((b, i) => { const p = uc + (1 - 2 * uc) * (i + .5) / (n - 1); return {x: x0 + sw * p, y: ry(p) + d + 5 * u + 2, j: 2 + i % 3}; });
-  if (!card && L > .01) { // ince lazer yelpazesi, müziğin vuruşuyla açılır
-    const ln = mob ? 5 : 8, ac_ = .5 + .5 * Math.sin(t * .37); c.lineWidth = Math.max(.7, 1.1 * u);
-    for (const s of [-1, 1]) for (let i = 0; i < ln; i++) { const X = cx + s * sw * .3, Y = roof + d + room * .1, a = s * (-.15 - (i / (ln - 1)) * (.35 + .55 * ac_)) + Math.sin(t * .6) * .12, u2 = room * 1.15, q = tones[la[1]]; g = c.createLinearGradient(X, Y, X + Math.sin(a) * u2, Y + Math.cos(a) * u2); g.addColorStop(0, `rgba(${q},${.5 * L * (.45 + .55 * k) * (1 - lf)})`); g.addColorStop(1, `rgba(${q},0)`); c.strokeStyle = g; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.sin(a) * u2, Y + Math.cos(a) * u2); c.stroke(); }
-  }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   for (const b of parlar) { const z = 6.5 * u + 1.8; c.fillStyle = '#1f1f23'; c.beginPath(); c.arc(b.x, b.y, z, 0, TAU); c.fill(); renkli(b.j, (q, a) => { c.fillStyle = `rgba(${tones[q]},${a * L})`; c.beginPath(); c.arc(b.x, b.y, z * .7, 0, TAU); c.fill(); }); }
   for (const b of heads) {
@@ -342,10 +350,19 @@ function draw(t) {
     c.save(); c.translate(b.x, b.y); c.rotate(-b.a); g = c.createLinearGradient(-z, 0, z, 0); g.addColorStop(0, '#3e3d3f'); g.addColorStop(.4, '#5c5a58'); g.addColorStop(1, '#242427'); c.fillStyle = g; rr(c, -z * .85, -z, z * 1.7, z * 2, z * .65); c.fill();
     c.fillStyle = `rgba(255,246,226,${L})`; c.beginPath(); c.ellipse(0, z * .9, z * .66, z * .28, 0, 0, TAU); c.fill(); c.restore();
   }
-  c.globalCompositeOperation = 'lighter';
+  if (L > .01) isikla(() => {
+  if (L > .01) for (const b of heads) renk(b, (q, a) => {
+    const len = H * (mob ? 1.05 : .95); c.save(); c.translate(b.x, b.y); c.rotate(-b.a); c.globalAlpha = L * a * (.62 + .2 * k); c.drawImage(beams[q], -len * .14, 0, len * .28, len); c.restore();
+    const hitX = b.x + Math.tan(b.a) * (deck - b.y); if (hitX > x0 && hitX < x1) glow(q, hitX, deck - room * .03, 150 * u + 24, 34 * u + 8, .42 * L * a);
+  });
+  if (!card && L > .01) { // ince lazer yelpazesi, müziğin vuruşuyla açılır
+    const ln = mob ? 5 : 8, ac_ = .5 + .5 * Math.sin(t * .37); c.lineWidth = Math.max(.7, 1.1 * u);
+    for (const s of [-1, 1]) for (let i = 0; i < ln; i++) { const X = cx + s * sw * .3, Y = roof + d + room * .1, a = s * (-.15 - (i / (ln - 1)) * (.35 + .55 * ac_)) + Math.sin(t * .6) * .12, u2 = room * 1.15, q = tones[la[1]]; g = c.createLinearGradient(X, Y, X + Math.sin(a) * u2, Y + Math.cos(a) * u2); g.addColorStop(0, `rgba(${q},${.5 * L * (.45 + .55 * k) * (1 - lf)})`); g.addColorStop(1, `rgba(${q},0)`); c.strokeStyle = g; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.sin(a) * u2, Y + Math.cos(a) * u2); c.stroke(); }
+  }
   for (const b of heads) renk(b, (q, a) => glow(q, b.x + Math.sin(b.a) * 9 * u, b.y + 9 * u, 78 * u + 22, 78 * u + 22, .7 * L * a));
   for (const b of parlar) renkli(b.j, (q, a) => glow(q, b.x, b.y, 58 * u + 14, 58 * u + 14, .6 * L * a));
-  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  for (const b of yer) renkli(4, (q, a) => glow(q, b.x, back - 2, 52 * u + 16, 52 * u + 16, .8 * L * a));
+  });
   if (card) band(cx, deck + bow * .3, room * .37); else {
   // DJ
   const e = Math.min(u + (mob ? .3 : .16), room / 265), by = Math.sin(t * TAU / BEAT / 2) * 2 * e, fy = deck + bow * .45, hy = fy - 98 * e + by;
@@ -362,6 +379,7 @@ function draw(t) {
   g = c.createLinearGradient(0, deck, 0, deck + bow + dh); g.addColorStop(0, '#1c1c1f'); g.addColorStop(1, '#0c0c0e'); c.fillStyle = g;
   c.beginPath(); c.moveTo(x1 + 14, deck); edge(); c.lineTo(x0 - 14, deck + dh); c.quadraticCurveTo(cx, deck + dh + bow * 2, x1 + 14, deck + dh); c.fill();
   c.beginPath(); c.moveTo(x1 + 14, deck); edge(); c.strokeStyle = `rgba(226,190,120,${.12 * L})`; c.lineWidth = 9 * u + 3; c.stroke(); c.strokeStyle = `rgba(240,214,164,${.25 + .7 * L})`; c.lineWidth = Math.max(1.2, 2 * u); c.stroke();
+  sabit('hoparlor', () => {
   // asılı hoparlörler: dümdüz iner, ışıklardan sonra çizildiği için üstüne huzme düşmez
   const kabin = (x, y, w, h, s) => { g = c.createLinearGradient(x, 0, x + w, 0); const q = s < 0 ? ['#25262a', '#3d3d40'] : ['#3d3d40', '#25262a']; g.addColorStop(0, q[0]); g.addColorStop(1, q[1]); c.fillStyle = g; rr(c, x, y, w, h, Math.min(3, h * .14)); c.fill(); };
   for (const s of [-1, 1]) {
@@ -382,9 +400,10 @@ function draw(t) {
     const bx = cx + s * sw * .425 - sw2 / 2; c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.ellipse(bx + sw2 / 2, dip, sw2 * .62, 5 * u + 2, 0, 0, TAU); c.fill();
     for (let i = 0; i < 3; i++) {
       const y = dip - (i + 1) * sh; kabin(bx, y, sw2, sh - 1.5, s); c.fillStyle = '#121215'; rr(c, bx + sw2 * .05, y + sh * .1, sw2 * .9, sh * .74, 2); c.fill();
-      for (const q of [.28, .72]) { const X = bx + sw2 * q, Y = y + sh * .47, R0 = sh * (.33 + .018 * k); g = c.createRadialGradient(X, Y, R0 * .12, X, Y, R0); g.addColorStop(0, '#4a4844'); g.addColorStop(.32, '#1d1d20'); g.addColorStop(.84, '#17171a'); g.addColorStop(1, '#4b4a4d'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R0, 0, TAU); c.fill(); }
+      for (const q of [.28, .72]) { const X = bx + sw2 * q, Y = y + sh * .47, R0 = sh * (.33); g = c.createRadialGradient(X, Y, R0 * .12, X, Y, R0); g.addColorStop(0, '#4a4844'); g.addColorStop(.32, '#1d1d20'); g.addColorStop(.84, '#17171a'); g.addColorStop(1, '#4b4a4d'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R0, 0, TAU); c.fill(); }
     }
   }
+  }, [-1, 1].map(q => [cx + q * sw * .425 - 60 * u - 14, 120 * u + 28]));
   // seyirci: her sıra tek siluet, üstten hafif ışık alır
   for (let r = 0; r < 4; r++) {
     const z = (mob ? 8.5 : 12) + r * (mob ? 2.6 : 5.5), yy = deck + dh + bow * .7 + (mob ? 6 : 12) + r * z * 1.35, gap = z * 2.35, lit = .35 + .65 * L;
@@ -402,17 +421,20 @@ function draw(t) {
   }
 }
 function size() {
-  const r = cv.getBoundingClientRect(); scale = Math.min(devicePixelRatio || 1, 1.5) * quality;
+  const r = cv.getBoundingClientRect(); scale = Math.min(devicePixelRatio || 1, innerWidth < 861 ? 1.5 : 1.3) * quality;
   W = r.width; H = r.height; cv.width = W * scale; cv.height = H * scale; c.setTransform(scale, 0, 0, scale, 0, 0); draw(last || 1.2);
 }
 let last = 0;
 const sizeRo = new ResizeObserver(size); sizeRo.observe(cv);
 let raf = 0, slow = 0, count = 0;
-const loop = ms => { // yavaş cihazda çözünürlüğü kendiliğinden düşürür
+let seyrek = false, sira = 0;
+const loop = ms => { // yavaş cihazda önce çözünürlüğü düşürür, yetmezse her ikinci karede çizer
+  raf = seen && !document.hidden ? requestAnimationFrame(loop) : 0;
+  if (seyrek && ++sira % 2) return;
   const gap = ms / 1000 - last; last = ms / 1000; draw(last);
-  if (gap < .25) { slow += gap; if (++count === 40) { if (slow / count > .024 && quality > .55) { quality *= .8; size(); } slow = count = 0; } }
-  raf = seen ? requestAnimationFrame(loop) : 0;
+  if (gap < .25 && !seyrek) { slow += gap; if (++count === 40) { if (slow / count > .024) { if (quality > .6) { quality *= .8; size(); } else seyrek = true; } slow = count = 0; } }
 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && seen && !still && !raf) raf = requestAnimationFrame(loop); });
 const heroIo = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen && !still && !raf) raf = requestAnimationFrame(loop); }); heroIo.observe($('.hero'));
 
 /* ---------- İş kartları: aynı sahne, o etkinliğin ışığı ve ekranıyla ---------- */
