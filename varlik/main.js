@@ -5,11 +5,11 @@ const TAU = Math.PI * 2;
 
 /* ---------- Etkinlik önerileri ---------- */
 const events = {
-  Konser: ['Ses her sıraya eşit ulaşsın, sahne uzaktan da görünsün.', {Ses: 'İki yanda truss’tan sarkan sistem, önde bas kabinleri', Işık: 'Truss’a asılı robot ışıklar', Sahne: 'Düz platform, 6 bacaklı truss (6 + 12 + 6 m)', 'LED ekran': 'Sahne arkasında büyük ekran'}],
-  Festival: ['Geniş alan, art arda çıkan ekipler, uzun gün.', {Ses: 'Ana sistem ve arka sıralar için ek hoparlör', Işık: 'Sahne ve alan aydınlatması', Sahne: 'Düz platform, 6 bacaklı yüksek truss (6 + 12 + 6 m)', 'LED ekran': 'Arkada ve iki yanda ekran', DJ: 'Grup aralarında müzik'}],
+  Konser: ['Ses her sıraya eşit ulaşsın, sahne uzaktan da görünsün.', {Ses: 'İki yanda truss’tan sarkan sistem, önde bas kabinleri', Işık: 'Truss’a asılı robot ışıklar', Sahne: 'Uzay çatı, 6 bacaklı truss, düz platform ve podyum merdiven', 'LED ekran': 'Sahne arkasında büyük ekran'}],
+  Festival: ['Geniş alan, art arda çıkan ekipler, uzun gün.', {Ses: 'Ana sistem ve arka sıralar için ek hoparlör', Işık: 'Sahne ve alan aydınlatması', Sahne: 'Uzay çatı, 6 bacaklı yüksek truss, düz platform ve podyum merdiven', 'LED ekran': 'Arkada büyük, iki yanda truss’a asılı ekran', DJ: 'Grup aralarında müzik'}],
   Açılış: ['Kısa sürede kurulur, girişi kapatmaz, dikkat çeker.', {Ses: 'Anons ve müzik için yer sistemi', Sahne: 'Alçak podyum', 'LED ekran': 'Logo ve tanıtım videosu', DJ: 'Gün boyu müzik'}],
-  Konferans: ['Önemli olan konuşmanın net anlaşılması.', {Ses: 'Kürsü ve yaka mikrofonu, salona yayılan hoparlör', Işık: 'Konuşmacıya sabit, yumuşak ışık', Sahne: 'Podyum ve kürsü', 'LED ekran': 'Sunum için iki yan ekran'}],
-  Düğün: ['Pistte güçlü, masalarda sohbet edilebilecek kadar ses.', {Ses: 'Piste yönlenen ana sistem', Işık: 'İlk dans ve pist ışığı', Sahne: 'Orkestra için sahne', DJ: 'Orkestra öncesi ve sonrası'}]
+  Konferans: ['Önemli olan konuşmanın net anlaşılması.', {Ses: 'Kürsü ve yaka mikrofonu, salona yayılan hoparlör', Işık: 'Konuşmacıya sabit, yumuşak ışık', Sahne: 'Uzay çatı, podyum ve kürsü', 'LED ekran': 'Sunum için iki yan ekran'}],
+  Düğün: ['Pistte güçlü, masalarda sohbet edilebilecek kadar ses.', {Ses: 'Piste yönlenen ana sistem', Işık: 'İlk dans ve pist ışığı', Sahne: 'Uzay çatılı orkestra sahnesi', DJ: 'Orkestra öncesi ve sonrası'}]
 };
 /* İş kartlarındaki çizimlerin ışığı ve ekranı */
 const styles = {
@@ -24,11 +24,19 @@ const names = Object.keys(events);
 $('#tabs').innerHTML = names.map(n => `<button type="button" data-n="${n}">${n}</button>`).join('');
 const needs = [...document.querySelectorAll('#needs input')];
 const dosya = {Konser: 'konser', Festival: 'festival', Açılış: 'acilis', Konferans: 'konferans', Düğün: 'dugun'};
-let current, sahne = null; // sahne: üç boyutlu görünüm, bölüme yaklaşınca yüklenir; yüklenemezse hazır resim kalır
+const DOSYA = {Ses: 'ses', Işık: 'isik', Sahne: 'sahne', LED: 'led', DJ: 'dj'};
+const ETIKET = {
+  Konser: [["Ses", "Ses", 19.2, 36], ["Işık", "Işık", 33.7, 35.3], ["LED", "LED ekran", 60.1, 40.6], ["Sahne", "Uzay çatı", 49.5, 21.8]],
+  Festival: [["Ses", "Ses", 24.8, 35.8], ["Işık", "Işık", 58.2, 35.1], ["LED", "LED ekran", 84, 42.3], ["Sahne", "Uzay çatı", 50.1, 21.2], ["DJ", "DJ", 62, 55.4]],
+  Açılış: [["Ses", "Ses", 23.6, 45.8], ["LED", "LED ekran", 50.4, 37.7], ["Sahne", "Sahne", 33.1, 60], ["DJ", "DJ", 64.6, 48.5]],
+  Konferans: [["Ses", "Ses", 20.2, 35], ["Işık", "Işık", 54.5, 31.5], ["LED", "LED ekran", 74, 39], ["Sahne", "Sahne", 75, 63.2]],
+  Düğün: [["Ses", "Ses", 29.2, 30.7], ["Işık", "Işık", 60.8, 27.8], ["Sahne", "Sahne", 45.5, 54], ["DJ", "DJ", 80.8, 60.5]]
+}; // ekipman, yazı, soldan %, üstten %
+let current;
 function pick(n) {
   current = n; lit = null;
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n));
-  $('#mekanresim').src = `varlik/foto/kurulum-${dosya[n]}.jpg`; sahne?.goster(n);
+  $('#mekanresim').src = `varlik/foto/kurulum-${dosya[n]}.jpg?v=3`; $('#etiketler').innerHTML = ETIKET[n].map(e => `<span data-h="${e[0]}" style="left:${e[2]}%;top:${e[3]}%">${e[1]}</span>`).join(''); light(null); videoKur();
   const [t, kit] = events[n];
   $('#kit').innerHTML = `<h3>${n}</h3><p>${t}</p><div class="gear">${Object.entries(kit).map(([a, b]) => `<button type="button" data-h="${a.split(' ')[0]}" aria-pressed="false"><b>${a}</b><span>${b}</span></button>`).join('')}</div><a class="btn" href="#teklif">Bu kurulum için teklif al</a>`;
 }
@@ -39,11 +47,22 @@ function fill(n) {
 }
 $('#tabs').onclick = e => { const n = e.target.dataset.n; if (n) pick(n); };
 let lit = null; // listede seçilen ekipmanı mekânda öne çıkarır
-const light = h => sahne?.vurgula(h);
-new IntersectionObserver(async (l, o) => {
-  if (!l.some(e => e.isIntersecting)) return; o.disconnect();
-  try { const {sahneKur} = await import('./sahne3d.js?v=2'); sahne = sahneKur($('#plan'), $('#etiketler')); sahne.goster(current); light(lit); $('#mekan').classList.add('hazir'); } catch (e) { sahne = null; }
-}, {rootMargin: '700px'}).observe($('#mekan'));
+const video = $('#mekanvideo'), vurgu = $('#mekanvurgu'), hareketsiz = matchMedia('(prefers-reduced-motion:reduce)').matches || navigator.connection?.saveData;
+let mekanda = false; // video yalnızca bölüm ekrandayken yüklenir ve oynar
+function light(h) {
+  const var_ = h && ETIKET[current].some(e => e[0] === h);
+  if (var_) vurgu.src = `varlik/foto/kurulum-${dosya[current]}-${DOSYA[h]}.jpg?v=3`;
+  vurgu.classList.toggle('acik', !!var_);
+  document.querySelectorAll('#etiketler span').forEach(x => x.classList.toggle('sonuk', !!var_ && x.dataset.h !== h));
+}
+function videoKur() {
+  const yol = `varlik/video/${dosya[current]}${matchMedia('(max-width:640px)').matches ? '-k' : ''}.mp4?v=3`;
+  if (hareketsiz || !mekanda) return video.pause();
+  if (video.getAttribute('src') !== yol) { video.classList.remove('acik'); video.src = yol; }
+  video.play().catch(() => {}); // oynatma engellenirse hazır resim kalır
+}
+video.onplaying = () => video.classList.add('acik');
+new IntersectionObserver(l => { mekanda = l[l.length - 1].isIntersecting; videoKur(); }, {rootMargin: '150px'}).observe($('#mekan'));
 $('#kit').onclick = e => {
   if (e.target.closest('a')) return fill(current);
   const b = e.target.closest('[data-h]'); if (!b) return; lit = lit === b.dataset.h ? null : b.dataset.h;

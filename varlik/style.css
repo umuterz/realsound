@@ -74,11 +74,11 @@ nav a{text-decoration:none;font-weight:550;font-size:16px;padding-block:12px}nav
 .night .tabs button{border-color:#ffffff59;color:var(--w)}.night .tabs button:hover{background:#ffffff1a}.night .tabs [aria-pressed=true]{background:var(--y);border-color:var(--y);color:var(--k)}
 .plan{display:grid;grid-template-columns:1.65fr 1fr;gap:clamp(24px,3.5vw,52px);align-items:center}
 .mekan{position:relative;aspect-ratio:1100/865;border-radius:18px;overflow:hidden;background:#191a1e;box-shadow:0 0 0 1px #ffffff14}
-.mekan img,.mekan canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.mekan canvas{opacity:0;transition:opacity .5s;touch-action:pan-y;cursor:grab}.mekan canvas:active{cursor:grabbing}.mekan.hazir canvas{opacity:1}
+.mekan img,.mekan video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}.mekan video,.mekan video+img{opacity:0;transition:opacity .35s}.mekan .acik.acik{opacity:1}
 .etiketler{position:absolute;inset:0;pointer-events:none}
-.etiketler span{position:absolute;left:0;top:0;padding:7px 11px;margin-top:-20px;border-radius:8px;background:#f3f0ea;color:var(--k);font:650 14px/1 Archivo,Arial,sans-serif;white-space:nowrap;box-shadow:0 4px 14px #0008;transition:opacity .2s}
+.etiketler span{position:absolute;transform:translate(-50%,-100%);padding:7px 11px;margin-top:-18px;border-radius:8px;background:#f3f0ea;color:var(--k);font:650 14px/1 Archivo,Arial,sans-serif;white-space:nowrap;box-shadow:0 4px 14px #0008;transition:opacity .2s}
 .etiketler span::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:18px;background:#f3f0ea}.etiketler .sonuk{opacity:.18}
-@media(max-width:640px){.etiketler span{padding:5px 8px;font-size:12px;margin-top:-13px}.etiketler span::after{height:11px}}
+@media(max-width:640px){.etiketler span{padding:5px 8px;font-size:12px;margin-top:-11px}.etiketler span::after{height:11px}}
 figcaption{font-size:15px;margin-top:10px;color:var(--soft)}
 #kit h3{font-size:30px}#kit>p{margin-top:8px;color:#d6d2c9}
 .gear{display:grid;gap:8px;margin-top:20px}
