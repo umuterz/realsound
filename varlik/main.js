@@ -188,7 +188,7 @@ $('#play').onclick = async e => {
 
 /* ---------- Sahne ---------- */
 let c, card = null; const cv = $('#stage'), hero = c = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const LW = 208, LH = 100, led = document.createElement('canvas'); led.width = LW; led.height = LH; const l = led.getContext('2d');
+const LW = 208, LH = 100, led = document.createElement('canvas'), l = led.getContext('2d'); // LED ekran: çizim birimi 208x100, çözünürlük ekrandaki gerçek boyut
 const N = 15, eq = new Array(N).fill(.3);
 let W = 0, H = 0, seen = true, scale = 1, quality = 1, drawnAt = 0;
 const meter = q => q > .8 ? '#c4583f' : q > .55 ? '#d8ab57' : '#93ab66';
@@ -222,10 +222,6 @@ function levels(t) {
   }
   return k * lv.Ses;
 }
-function bars(g, x, y, w, h, n, rows) { // alt kenarı y olan ekolayzer
-  const cw = w / n, rh = h / rows;
-  for (let i = 0; i < n; i++) { const m = eq[Math.floor(i * N / n)] * rows; for (let j = 0; j < m; j++) { g.fillStyle = meter(j / rows); g.fillRect(x + i * cw, y - (j + 1) * rh, cw * .76, rh * .68); } }
-}
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 function cardLed() { // iş kartlarında ekrandaki görüntü
   const {lines, art} = card, g = l.createLinearGradient(0, 0, LW, LH), v = {altin: ['#5a4220', '#1d1712'], neon: ['#1b1a10', '#0d0e0b'], mavi: ['#1a2c63', '#3a1f55'], acik: ['#22304a', '#8a5532']}[art];
@@ -248,26 +244,50 @@ function band(cx, y, h) {
   for (const [dx, s] of W < 420 ? [[-1.3, 1], [-.68, 1]] : [[-1.35, 1], [-.72, 1], [1.7, -1]]) { const x = cx + h * dx; c.fillStyle = '#0b0c0e'; figure(x, y, h); c.save(); c.translate(x, y - h * .5); c.scale(s, 1); c.rotate(-.42); c.fillStyle = '#a4593e'; c.beginPath(); c.ellipse(-h * .05, 0, h * .12, h * .085, 0, 0, TAU); c.ellipse(h * .07, 0, h * .08, h * .065, 0, 0, TAU); c.fill(); c.fillStyle = gold; c.fillRect(h * .08, -h * .014, h * .4, h * .028); c.restore(); }
   c.fillStyle = '#0b0c0e'; figure(cx, y + h * .06, h * 1.06); c.strokeStyle = '#c9c4b8'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(cx + h * .24, y + h * .06); c.lineTo(cx + h * .24, y - h * .7); c.lineTo(cx + h * .07, y - h * .84); c.stroke();
 }
-function drawLed() {
-  if (card) return cardLed();
-  const g = l.createRadialGradient(104, 46, 4, 104, 46, 120); g.addColorStop(0, '#2a2620'); g.addColorStop(1, '#0b0b0d'); l.fillStyle = g; l.fillRect(0, 0, LW, LH);
-  l.globalAlpha = .28; bars(l, 4, LH, LW - 6, 62, 30, 16); l.globalAlpha = 1;
-  l.fillStyle = 'rgba(12,12,14,.72)'; l.beginPath(); l.ellipse(104, 52, 78, 60, 0, 0, TAU); l.fill();
-  l.strokeStyle = '#f3efe6'; l.lineWidth = 4; l.beginPath(); l.arc(104, 41, 32, Math.PI, 0); l.stroke();
-  l.lineWidth = 1.4; l.beginPath(); l.arc(104, 41, 26, Math.PI, 0); l.stroke();
-  l.lineWidth = 3; rr(l, 65, 40, 11, 25, 4); l.stroke(); rr(l, 132, 40, 11, 25, 4); l.stroke();
-  bars(l, 82, 66, 46, 44, 6, 10);
-  l.fillStyle = '#f3efe6'; l.font = '700 19px Archivo,Arial'; l.textAlign = 'center'; l.fillText('REAL SOUND', 104, 90);
+/* Ekranda akan ışık dalgaları: renkleri sahnenin o anki ışıklarından gelir */
+function dalga(g, x, y, w, h, t, renkler, faz = 0) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineWidth = h * .0085;
+  renkler.forEach(([q, a], b) => {
+    const orta = y + h * (.5 + .1 * Math.sin(t * .23 + b * 2.4)), guc = h * (.17 + .13 * eq[4 + b * 3]);
+    for (let i = 0; i < 9; i++) {
+      const f = i / 8, ic = Math.sin(f * Math.PI); g.strokeStyle = `rgba(${tones[q]},${a * (.1 + .5 * ic * ic)})`; g.beginPath();
+      for (let n = 0; n <= 22; n++) { const o = n / 22, X = o * 4.2 + faz; g.lineTo(x + w * o, orta + guc * (Math.sin(X + t * .55 + b * 1.9 + f * .9) + .55 * Math.sin(X * 1.7 - t * .38 + b + f * 1.7)) * (.45 + .55 * f)); }
+      g.stroke();
+    }
+  });
+  g.restore();
 }
-/* LED piksel aralıkları: boyut değişmedikçe yeniden çizilmez */
-const grid = document.createElement('canvas');
-function ledGrid(w, h) {
-  const gw = Math.round(w * scale), gh = Math.round(h * scale);
-  if (grid.width !== gw || grid.height !== gh) {
-    grid.width = gw; grid.height = gh; const q = grid.getContext('2d'), a = gw / LW, b = gh / LH; q.strokeStyle = 'rgba(8,8,10,.3)'; q.lineWidth = a * .22; q.beginPath();
-    for (let i = 1; i < LW; i++) { q.moveTo(i * a, 0); q.lineTo(i * a, gh); } for (let i = 1; i < LH; i++) { q.moveTo(0, i * b); q.lineTo(gw, i * b); } q.stroke();
-  }
-  return grid;
+/* Logonun değişmeyen kısmı (kulaklık ve yazı) bir kez çizilir */
+const logoT = document.createElement('canvas'), LOGOYAZI = '900 expanded 15px Archivo'; let yaziHazir = false;
+function logoCiz() {
+  const anahtar = [led.width, led.height, yaziHazir].join();
+  if (logoT.a === anahtar) return logoT;
+  logoT.a = anahtar; logoT.width = led.width; logoT.height = led.height;
+  const q = logoT.getContext('2d'); q.scale(led.width / LW, led.height / LH);
+  let g = q.createRadialGradient(104, 48, 10, 104, 48, 92); g.addColorStop(0, 'rgba(8,8,11,.86)'); g.addColorStop(.55, 'rgba(8,8,11,.6)'); g.addColorStop(1, 'rgba(8,8,11,0)'); q.fillStyle = g; q.fillRect(0, 0, LW, LH);
+  q.fillStyle = '#fffaf0'; q.shadowColor = 'rgba(255,236,200,.55)'; q.shadowBlur = led.width * .014;
+  q.save(); q.translate(104, 8); q.scale(.158, .158); q.translate(-349, -55); // logo dosyasının ölçüleri
+  q.beginPath(); q.moveTo(74, 300); q.bezierCurveTo(74, 150, 200, 55, 347, 55); q.bezierCurveTo(494, 55, 620, 150, 620, 300); q.lineTo(594, 300); q.bezierCurveTo(588, 172, 474, 90, 347, 90); q.bezierCurveTo(220, 90, 106, 172, 100, 300); q.closePath(); q.fill();
+  q.beginPath(); q.roundRect(57, 274, 88, 169, [84, 8, 8, 84]); q.roundRect(153, 271, 47, 173, 22); q.roundRect(501, 271, 47, 173, 22); q.roundRect(556, 274, 86, 169, [8, 84, 84, 8]); q.fill(); q.restore();
+  q.font = LOGOYAZI + ',Arial'; q.textAlign = 'center'; q.fillText('REAL SOUND', 104, 88.5);
+  return logoT;
+}
+function drawLed(w, h, t, renkler) {
+  const o = c.getTransform().a, gw = Math.max(1, Math.round(w * o)), gh = Math.max(1, Math.round(h * o));
+  if (led.width !== gw || led.height !== gh) { led.width = gw; led.height = gh; }
+  l.setTransform(gw / LW, 0, 0, gh / LH, 0, 0);
+  if (card) return cardLed();
+  const g = l.createLinearGradient(0, 0, LW, LH); g.addColorStop(0, '#15161d'); g.addColorStop(.5, '#0b0b10'); g.addColorStop(1, '#17131b'); l.fillStyle = g; l.fillRect(0, 0, LW, LH);
+  dalga(l, 0, 0, LW, LH, t, renkler);
+  l.drawImage(logoCiz(), 0, 0, LW, LH);
+  // logodaki ekolayzır müzikle oynar
+  for (let i = 0; i < 6; i++) { const m = Math.max(1, Math.round(eq[2 + i * 2] * 7)); for (let j = 0; j < m; j++) { l.fillStyle = ['#5fb573', '#5fb573', '#5fb573', '#e0b45c', '#e0b45c', '#e06a55', '#e06a55'][j]; l.beginPath(); l.roundRect(82.7 + i * 7.18, 60.1 - j * 4.65, 6.5, 3.95, 1.2); l.fill(); } }
+}
+function yanEkran(x, y, w, h, t, renkler, s) { // iki yan ekran: aynı dalga ve ortadan açılan ses çubukları
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#15161d'); g.addColorStop(1, '#0c0b11'); c.fillStyle = g; c.fillRect(x, y, w, h);
+  dalga(c, x, y, w, h, t, renkler, s * 2.6);
+  const n = 7, a = w * .8 / n, q = c.createLinearGradient(0, y + h * .1, 0, y + h * .9); q.addColorStop(0, '#e0b45c'); q.addColorStop(.5, '#fffaf0'); q.addColorStop(1, '#e0b45c'); c.fillStyle = q; c.beginPath();
+  for (let i = 0; i < n; i++) { const b = Math.max(a * .55, h * .76 * eq[Math.abs(i - 3) * 2 + 4] * (1 - Math.abs(i - 3) * .13)); c.roundRect(x + w * .1 + a * (i + .22), y + (h - b) / 2, a * .56, b, a * .28); } c.fill();
 }
 function screen(x, y, w, h, r, on) {
   c.fillStyle = '#26262a'; rr(c, x - 3, y - 3, w + 6, h + 6, r + 3); c.fill();
@@ -321,13 +341,11 @@ function draw(t) {
   // ekranlar
   const free = back - roof - d, lh = Math.min(free * .7, sw * (mob ? .5 : .4) * LH / LW), lw = lh * LW / LH, ly = roof + d + (free - lh) * .16, lx = cx - lw / 2;
   c.globalCompositeOperation = 'lighter'; glow(1, cx, ly + lh / 2, lw * 1.9, lh * 2.1, .2 * V); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-  drawLed();
-  screen(lx, ly, lw, lh, 10 * u + 3, () => {
-    c.imageSmoothingEnabled = false; c.drawImage(led, lx, ly, lw, lh); c.imageSmoothingEnabled = true;
-    if (lw / LW > 1.6) c.drawImage(ledGrid(lw, lh), lx, ly, lw, lh);
-  });
+  const ekranR = []; renkli(0, (q, a) => ekranR.push([q, a])); renkli(1, (q, a) => ekranR.push([q, a])); renkli(2, (q, a) => ekranR.push([q, a]));
+  drawLed(lw, lh, t, ekranR);
+  screen(lx, ly, lw, lh, 7 * u + 2, () => c.drawImage(led, lx, ly, lw, lh));
   const pw = sw * (mob ? .065 : .085), ph = lh * .8, py = ly + lh * .14;
-  for (const s of [-1, 1]) { const px = cx + s * (lw / 2 + pw * .78) - pw / 2; screen(px, py, pw, ph, 8 * u + 2, () => bars(c, px + pw * .1, py + ph * .95, pw * .85, ph * .88, 5, 18)); }
+  for (const s of [-1, 1]) { const px = cx + s * (lw / 2 + pw * .78) - pw / 2; screen(px, py, pw, ph, 6 * u + 2, () => yanEkran(px, py, pw, ph, t, ekranR, s)); }
   // zemindeki yansıma
   c.save(); c.beginPath(); c.moveTo(x0 + inset, back); c.lineTo(x1 - inset, back); c.lineTo(x1 + 14, deck); edge(); c.clip();
   c.globalAlpha = .16 * V; c.translate(0, back * 2 + 4); c.scale(1, -1); c.drawImage(led, lx - lw * .04, back - bow, lw * 1.08, bow + 4 + lh * .25); c.restore();
@@ -450,5 +468,7 @@ function poster(el) {
 }
 const posters = [...document.querySelectorAll('canvas.pic')], posterRo = new ResizeObserver(es => es.forEach(e => poster(e.target)));
 posters.forEach(p => posterRo.observe(p));
-document.fonts.load('700 40px Archivo', 'ÖĞŞ').then(() => posters.forEach(poster), () => {});
+/* Yazı tipi dosyası sayfadan sonra gelir: hazır olunca ekrandaki yazılar onunla yeniden çizilir */
+const yaziTipi = () => Promise.all([document.fonts.load(LOGOYAZI, 'REAL SOUND'), document.fonts.load('700 40px Archivo', 'ÖĞŞ')]).then(([a]) => { if (yaziHazir || !a.length) return; yaziHazir = true; posters.forEach(poster); if (still) draw(1.2); }, () => {});
+yaziTipi(); if (document.readyState !== 'complete') addEventListener('load', yaziTipi);
 }
