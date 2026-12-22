@@ -452,6 +452,24 @@ const loop = ms => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && seen && !still && !raf) raf = requestAnimationFrame(loop); });
 const heroIo = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen && !still && !raf) raf = requestAnimationFrame(loop); }); heroIo.observe($('.hero'));
 
+/* ---------- Yapılan işler: kartta sessiz döngü, tıklayınca sesli tam video ---------- */
+const klipler = [...document.querySelectorAll('.kare video')], izle = $('#izle');
+const klipIo = new IntersectionObserver(l => l.forEach(({target: v, isIntersecting}) => {
+  v.gorunur = isIntersecting;
+  if (!isIntersecting || izle.open) return v.pause();
+  if (!v.src) v.src = v.dataset.src; v.play().catch(() => {});
+}), {threshold: .35});
+if (!hareketsiz) klipler.forEach(v => klipIo.observe(v));
+if (izle.showModal) document.querySelectorAll('#isler a').forEach(a => a.addEventListener('click', e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
+  const el = document.createElement(a.dataset.is === 'video' ? 'video' : 'img'), ad = a.querySelector('h3').textContent;
+  if (a.dataset.is === 'video') { el.controls = el.playsInline = el.autoplay = true; el.poster = a.querySelector('video').poster; } else el.alt = ad;
+  el.src = a.href; izle.querySelector('div').replaceChildren(el); izle.querySelector('p').textContent = ad + ', ' + a.querySelector('p').textContent;
+  klipler.forEach(v => v.pause()); izle.showModal();
+}));
+izle.addEventListener('click', e => { if (e.target === izle || e.target.closest('button')) izle.close(); });
+izle.addEventListener('close', () => { izle.querySelector('video')?.pause(); izle.querySelector('div').replaceChildren(); klipler.forEach(v => { if (v.gorunur) v.play().catch(() => {}); }); });
+
 /* ---------- İş kartları: aynı sahne, o etkinliğin ışığı ve ekranıyla ---------- */
 function poster(el) {
   const r = el.getBoundingClientRect(); if (!r.width) return;

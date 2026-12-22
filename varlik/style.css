@@ -87,15 +87,23 @@ figcaption{font-size:15px;margin-top:10px;color:var(--soft)}
 .gear [aria-pressed=true]{background:linear-gradient(#f0cd86,#d8ab57);color:var(--k)}.gear [aria-pressed=true] span{color:var(--k)}
 #kit .btn{margin-top:22px}
 
-.night h2,#sahadan h2{max-width:24ch}
-.jobs{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:18px;margin-top:44px}
-.jobs a{text-decoration:none;display:block}
-.jobs .pic{display:block;width:100%;height:360px;box-shadow:0 18px 40px #14151833;object-fit:cover;background:#000;border-radius:16px}
-.jobs h3{margin-top:16px}.jobs p{color:#5c5a54;margin-top:4px;font-size:16px}
-.jobs span{display:inline-block;margin-top:6px;font-weight:650;color:#80571a;text-decoration:underline;text-underline-offset:4px}
-.jobs a:hover span{color:var(--k)}
-.note{margin-top:22px;font-size:15px;color:#5c5a54}
-.more{margin-top:6px}.more a{display:inline-block;padding-block:10px;font-weight:650;text-underline-offset:4px}
+.night h2,#yapilan-isler h2{max-width:24ch}
+.isler{display:grid;grid-template-columns:repeat(6,1fr);gap:36px 18px;margin-top:44px}
+.isler article{grid-column:span 2}.isler article:nth-child(-n+2){grid-column:span 3}
+.isler a{text-decoration:none;display:block}
+.kare{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#0c0d10;box-shadow:0 18px 40px #14151833}
+.kare video,.kare img{display:block;width:100%;height:100%;object-fit:cover}.kare img{object-position:50% 38%}
+.oynat{position:absolute;left:14px;bottom:14px;width:46px;height:46px;border-radius:50%;background:#141518cc}
+.oynat::after{content:"";position:absolute;left:18px;top:14px;border:solid transparent;border-width:9px 0 9px 14px;border-left-color:var(--w)}
+.isler h3{margin-top:16px}.isler p{color:#5c5a54;margin-top:4px;font-size:16px}
+.isler span{display:inline-block;margin-top:6px;font-weight:650;color:#80571a;text-decoration:underline;text-underline-offset:4px}
+.isler a:hover span{color:var(--k)}
+.izle{width:min(1100px,94vw);max-width:none;max-height:none;margin:auto;padding:0;border:0;background:none;color:var(--w)}
+.izle::backdrop{background:#08090bed}
+.izle video,.izle img{display:block;max-width:100%;max-height:76svh;margin:auto;border-radius:14px;background:#000}.izle video{width:100%}
+.izle p{margin-top:12px;text-align:center}
+.izle button{display:block;margin:0 0 12px auto;min-height:46px;padding:0 20px;border:0;border-radius:10px;background:var(--w);color:var(--k);font:700 16px Archivo,Arial,sans-serif;cursor:pointer}
+.more{margin-top:6px}.more a{display:inline-block;margin-right:14px;padding-block:10px;font-weight:650;text-underline-offset:4px}
 .how{margin-top:72px;font-size:28px}
 .steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);margin-top:28px;gap:24px}
 .steps li{position:relative;color:#4b4a46;font-size:16px}
@@ -133,7 +141,7 @@ footer.band{padding-block:52px}
   nav{display:none}.tel{margin-left:auto}
   .strips article:not(:nth-child(3)) .art{height:300px}
   .plan,.quote{grid-template-columns:1fr}
-  .jobs{grid-template-columns:1fr 1fr}.jobs article:first-child{grid-column:1/-1}
+  .isler article:nth-child(n){grid-column:span 3}.isler article:first-child{grid-column:1/-1}
   .steps{grid-template-columns:1fr 1fr;row-gap:32px}.steps li:nth-child(2)::before{display:none}
 }
 @media(max-width:860px){
@@ -148,7 +156,7 @@ footer.band{padding-block:52px}
   .ch{padding-inline:4px}.keys{gap:3px}.fader{grid-template-columns:16px 1fr 5px;gap:0}
   .send{grid-template-columns:1fr}
   body{font-size:16px;padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
-  .jobs{grid-template-columns:1fr}.jobs .pic{height:250px}
+  .isler article:nth-child(n){grid-column:1/-1}.isler{row-gap:28px}
   .acts .btn{flex:1;padding-inline:14px}
   .dock{position:fixed;inset:auto 0 0;z-index:10;display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--k);border-top:1px solid #ffffff33}
   .dock a{display:grid;place-items:center;height:58px;font-weight:750;text-decoration:none}.dock a+a{background:var(--y);color:var(--k)}
