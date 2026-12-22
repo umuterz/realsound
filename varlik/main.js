@@ -273,14 +273,9 @@ function screen(x, y, w, h, r, on) {
   c.fillStyle = '#26262a'; rr(c, x - 3, y - 3, w + 6, h + 6, r + 3); c.fill();
   c.save(); rr(c, x, y, w, h, r); c.clip(); c.fillStyle = '#0b0b0d'; c.fillRect(x, y, w, h); c.globalAlpha = lv.LED; on(); c.restore();
 }
-/* Hız: yumuşak ışıklar yarım çözünürlüklü tek katmanda toplanıp bir kerede eklenir; değişmeyen parçalar hazır resimden basılır */
-const isikKat = document.createElement('canvas'), kat = {};
-function isikla(ciz) {
-  const ana = c, o = card ? 1 : .4, w = Math.ceil(W * o), h = Math.ceil(H * o); c = isikKat.getContext('2d');
-  if (isikKat.width !== w || isikKat.height !== h) { isikKat.width = w; isikKat.height = h; }
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); c.setTransform(o, 0, 0, o, 0, 0); c.globalCompositeOperation = 'lighter';
-  ciz(); c = ana; c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.drawImage(isikKat, 0, 0, w / o, h / o); c.globalCompositeOperation = 'source-over';
-}
+/* Işıklar toplanarak çizilir; değişmeyen parçalar (iskelet, hoparlörler) hazır resimden basılır */
+function isikla(ciz) { c.save(); c.globalCompositeOperation = 'lighter'; ciz(); c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+const kat = {};
 function sabit(ad, ciz, dilim) { // dilim: yalnız bu dikey şeritler basılır [x, genişlik]
   if (card) return ciz();
   const k = kat[ad] ||= {t: document.createElement('canvas')}, anahtar = [W, H, scale, lv.Sahne.toFixed(3)].join();
@@ -426,13 +421,15 @@ function size() {
 }
 let last = 0;
 const sizeRo = new ResizeObserver(size); sizeRo.observe(cv);
-let raf = 0, slow = 0, count = 0;
-let seyrek = false, sira = 0;
-const loop = ms => { // yavaş cihazda önce çözünürlüğü düşürür, yetmezse her ikinci karede çizer
+/* Sahne saniyede 30 kare çizilir, sayfa kaydırılırken bekler: ekran kartı kaydırmaya kalsın */
+let raf = 0, slow = 0, count = 0, onceki = 0, kayma = -1e9, kotu = 0;
+addEventListener('scroll', () => kayma = performance.now(), {passive: true});
+const loop = ms => {
   raf = seen && !document.hidden ? requestAnimationFrame(loop) : 0;
-  if (seyrek && ++sira % 2) return;
-  const gap = ms / 1000 - last; last = ms / 1000; draw(last);
-  if (gap < .25 && !seyrek) { slow += gap; if (++count === 40) { if (slow / count > .024) { if (quality > .6) { quality *= .8; size(); } else seyrek = true; } slow = count = 0; } }
+  const gap = ms - onceki; onceki = ms;
+  if (performance.now() - kayma < 140) return;
+  if (ms / 1000 - last > .03) { last = ms / 1000; draw(last); }
+  if (gap < 100 && ms > 4000) { slow += gap; if (++count === 60) { kotu = slow / count > 25 ? kotu + 1 : 0; if (kotu > 1 && quality > .7) { quality *= .85; kotu = 0; size(); } slow = count = 0; } } // sürekli takılıyorsa çözünürlüğü düşür
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && seen && !still && !raf) raf = requestAnimationFrame(loop); });
 const heroIo = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen && !still && !raf) raf = requestAnimationFrame(loop); }); heroIo.observe($('.hero'));
