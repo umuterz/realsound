@@ -5,8 +5,8 @@ const TAU = Math.PI * 2;
 
 /* ---------- Etkinlik önerileri ---------- */
 const events = {
-  Konser: ['Ses her sıraya eşit ulaşsın, sahne uzaktan da görünsün.', {Ses: 'İki yanda asılı sistem, önde bas kabinleri', Işık: 'Çatıda robot ışıklar', Sahne: '6 bacaklı truss çatı, ortada yuvarlak truss', 'LED ekran': 'Sahne arkasında büyük ekran'}],
-  Festival: ['Geniş alan, art arda çıkan ekipler, uzun gün.', {Ses: 'Ana sistem ve arka sıralar için ek hoparlör', Işık: 'Sahne ve alan aydınlatması', Sahne: '6 bacaklı büyük truss sahne, ortada yuvarlak truss', 'LED ekran': 'Arkada ve iki yanda ekran', DJ: 'Grup aralarında müzik'}],
+  Konser: ['Ses her sıraya eşit ulaşsın, sahne uzaktan da görünsün.', {Ses: 'İki yanda truss’tan sarkan sistem, önde bas kabinleri', Işık: 'Truss’a asılı robot ışıklar', Sahne: 'Düz platform, 6 bacaklı truss (6 + 12 + 6 m)', 'LED ekran': 'Sahne arkasında büyük ekran'}],
+  Festival: ['Geniş alan, art arda çıkan ekipler, uzun gün.', {Ses: 'Ana sistem ve arka sıralar için ek hoparlör', Işık: 'Sahne ve alan aydınlatması', Sahne: 'Düz platform, 6 bacaklı yüksek truss (6 + 12 + 6 m)', 'LED ekran': 'Arkada ve iki yanda ekran', DJ: 'Grup aralarında müzik'}],
   Açılış: ['Kısa sürede kurulur, girişi kapatmaz, dikkat çeker.', {Ses: 'Anons ve müzik için yer sistemi', Sahne: 'Alçak podyum', 'LED ekran': 'Logo ve tanıtım videosu', DJ: 'Gün boyu müzik'}],
   Konferans: ['Önemli olan konuşmanın net anlaşılması.', {Ses: 'Kürsü ve yaka mikrofonu, salona yayılan hoparlör', Işık: 'Konuşmacıya sabit, yumuşak ışık', Sahne: 'Podyum ve kürsü', 'LED ekran': 'Sunum için iki yan ekran'}],
   Düğün: ['Pistte güçlü, masalarda sohbet edilebilecek kadar ses.', {Ses: 'Piste yönlenen ana sistem', Işık: 'İlk dans ve pist ışığı', Sahne: 'Orkestra için sahne', DJ: 'Orkestra öncesi ve sonrası'}]
@@ -23,11 +23,12 @@ const seeded = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Mat
 const names = Object.keys(events);
 $('#tabs').innerHTML = names.map(n => `<button type="button" data-n="${n}">${n}</button>`).join('');
 const needs = [...document.querySelectorAll('#needs input')];
-let current;
+const dosya = {Konser: 'konser', Festival: 'festival', Açılış: 'acilis', Konferans: 'konferans', Düğün: 'dugun'};
+let current, sahne = null; // sahne: üç boyutlu görünüm, bölüme yaklaşınca yüklenir; yüklenemezse hazır resim kalır
 function pick(n) {
   current = n; lit = null;
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n));
-  $('#plan').innerHTML = Gorsel.mekan(n, events[n][1]); light(null);
+  $('#mekanresim').src = `varlik/foto/kurulum-${dosya[n]}.jpg`; sahne?.goster(n);
   const [t, kit] = events[n];
   $('#kit').innerHTML = `<h3>${n}</h3><p>${t}</p><div class="gear">${Object.entries(kit).map(([a, b]) => `<button type="button" data-h="${a.split(' ')[0]}" aria-pressed="false"><b>${a}</b><span>${b}</span></button>`).join('')}</div><a class="btn" href="#teklif">Bu kurulum için teklif al</a>`;
 }
@@ -38,9 +39,11 @@ function fill(n) {
 }
 $('#tabs').onclick = e => { const n = e.target.dataset.n; if (n) pick(n); };
 let lit = null; // listede seçilen ekipmanı mekânda öne çıkarır
-function light(h) {
-  $('#plan').dataset.lit = h || ''; document.querySelectorAll('#plan .e').forEach(e => e.classList.toggle('hit', !!h && e.classList.contains(h)));
-}
+const light = h => sahne?.vurgula(h);
+new IntersectionObserver(async (l, o) => {
+  if (!l.some(e => e.isIntersecting)) return; o.disconnect();
+  try { const {sahneKur} = await import('./sahne3d.js'); sahne = sahneKur($('#plan'), $('#etiketler')); sahne.goster(current); light(lit); $('#mekan').classList.add('hazir'); } catch (e) { sahne = null; }
+}, {rootMargin: '700px'}).observe($('#mekan'));
 $('#kit').onclick = e => {
   if (e.target.closest('a')) return fill(current);
   const b = e.target.closest('[data-h]'); if (!b) return; lit = lit === b.dataset.h ? null : b.dataset.h;
