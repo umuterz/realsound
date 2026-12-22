@@ -137,7 +137,7 @@ footer.band{padding-block:52px}
 .foot{display:flex;flex-wrap:wrap;gap:28px 72px;align-items:center}.foot .brand{margin-right:auto}.foot p a{display:inline-block;padding-block:4px}
 .imza{margin-top:32px;padding-top:16px;border-top:1px solid #ffffff1f;display:flex;justify-content:flex-end}
 .imza a{display:flex;align-items:center;gap:9px;min-height:44px;text-decoration:none;color:var(--w)}
-.imza small{font-size:14px;color:#a9a69e;margin-right:5px}.imza svg{width:28px;height:28px;flex:none}.imza b{font-size:18px;font-weight:700;letter-spacing:-.02em}.imza i{font-style:normal;color:#ff5b3a}
+.imza small{font-size:14px;color:#a9a69e;white-space:nowrap}.imza svg{width:28px;height:28px;flex:none}.imza b{font-size:18px;font-weight:700;letter-spacing:-.02em}.imza i{font-style:normal;color:#ff5b3a}
 .imza a:hover b{text-decoration:underline;text-underline-offset:4px}
 .isik{animation:isik 1.8s ease-in-out infinite}@keyframes isik{0%,45%,100%{opacity:1}72%{opacity:.12}}
 .dock{display:none}
@@ -163,6 +163,7 @@ footer.band{padding-block:52px}
   body{font-size:16px;padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
   .isler article:nth-child(n){grid-column:1/-1}.isler{row-gap:28px}
   .acts .btn{flex:1;padding-inline:14px}
+  .imza a{gap:6px}.imza small{font-size:13px}.imza svg{width:24px;height:24px}.imza b{font-size:16px;white-space:nowrap}
   .dock{position:fixed;inset:auto 0 0;z-index:10;display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--k);border-top:1px solid #ffffff33}
   .dock a{display:grid;place-items:center;height:58px;font-weight:750;text-decoration:none}.dock a+a{background:var(--y);color:var(--k)}
 }
