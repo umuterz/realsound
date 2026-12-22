@@ -42,7 +42,7 @@ let lit = null; // listede seçilen ekipmanı mekânda öne çıkarır
 const light = h => sahne?.vurgula(h);
 new IntersectionObserver(async (l, o) => {
   if (!l.some(e => e.isIntersecting)) return; o.disconnect();
-  try { const {sahneKur} = await import('./sahne3d.js'); sahne = sahneKur($('#plan'), $('#etiketler')); sahne.goster(current); light(lit); $('#mekan').classList.add('hazir'); } catch (e) { sahne = null; }
+  try { const {sahneKur} = await import('./sahne3d.js?v=2'); sahne = sahneKur($('#plan'), $('#etiketler')); sahne.goster(current); light(lit); $('#mekan').classList.add('hazir'); } catch (e) { sahne = null; }
 }, {rootMargin: '700px'}).observe($('#mekan'));
 $('#kit').onclick = e => {
   if (e.target.closest('a')) return fill(current);
