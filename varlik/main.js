@@ -132,7 +132,7 @@ function panel() {
 }
 const desk = $('#desk'), faders = chEls.map(e => e.querySelector('input'));
 panel();
-const SES = .85;
+const telefon = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600, SES = telefon ? .8 : .5;
 function changed() {
   route(); panel();
   if (vol) vol.gain.setTargetAtTime(goal.Ses * SES, ac.currentTime, .03);
@@ -170,12 +170,8 @@ function hit(t, kind, f) {
     len = kind === 'hat' ? .05 : .16; g.gain.setValueAtTime(kind === 'hat' ? .22 : .5, t);
   } else {
     o = ac.createOscillator(); o.connect(g);
-    // Telefon hoparlörü 300 Hz altını vermez: davula vuruş sesi, basa üst tonlar, üste melodi eklenir
-    if (kind === 'kick') { o.frequency.setValueAtTime(950, t); o.frequency.exponentialRampToValueAtTime(170, t + .018); o.frequency.exponentialRampToValueAtTime(46, t + .13); g.gain.setValueAtTime(.9, t); }
-    else {
-      const [tip, ses, uzun, parlak] = {bass: ['sawtooth', .34, .22, 1100], pad: ['sawtooth', .085, .42, 2200], lead: ['square', .1, .3, 3200]}[kind], fl = ac.createBiquadFilter();
-      o.disconnect(); o.type = tip; o.frequency.value = f; fl.frequency.setValueAtTime(parlak, t); fl.frequency.exponentialRampToValueAtTime(parlak * .35, t + uzun); o.connect(fl); fl.connect(g); len = uzun; g.gain.setValueAtTime(ses, t);
-    }
+    if (kind === 'kick') { o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + .12); g.gain.setValueAtTime(.95, t); }
+    else { o.type = kind === 'bass' ? 'triangle' : 'sine'; o.frequency.value = f; len = kind === 'bass' ? .2 : .45; g.gain.setValueAtTime(kind === 'bass' ? .45 : .1, t); }
   }
   g.gain.exponentialRampToValueAtTime(.001, t + len); o.start(t); o.stop(t + len + .02);
 }
@@ -188,7 +184,6 @@ function schedule() {
     if (s % 4 === 2) hit(next, 'hat');
     if ([2, 3, 6, 10, 11, 14].includes(s)) hit(next, 'bass', root * (s === 11 ? 2 : 1));
     if ([0, 3, 6, 10].includes(s)) for (const r of [4, 4.8, 6]) hit(next, 'pad', root * r);
-    const nota = [8, 0, 0, 9.6, 0, 0, 12, 0, 0, 0, 9.6, 0, 8, 0, 7.2, 0][s]; if (nota) hit(next, 'lead', root * nota);
     next += BEAT / 4; step++;
   }
 }
@@ -216,7 +211,12 @@ $('#play').onclick = e => {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     vol = ac.createGain(); vol.gain.value = goal.Ses * SES; an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; bins = new Uint8Array(128);
-    const lim = ac.createDynamicsCompressor(); vol.connect(lim); lim.connect(an); an.connect(ac.destination);
+    const lim = ac.createDynamicsCompressor(); 
+    if (telefon) { // parça aynı; küçük hoparlörün veremediği baslar kısılır, duyulan kısım öne çıkar
+      const alt = ac.createBiquadFilter(), ust = ac.createBiquadFilter(); alt.type = 'lowshelf'; alt.frequency.value = 130; alt.gain.value = -8; ust.type = 'highshelf'; ust.frequency.value = 230; ust.gain.value = 9;
+      vol.connect(alt); alt.connect(ust); ust.connect(lim);
+    } else vol.connect(lim);
+    lim.connect(an); an.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   sesiAc(); // dokunuşun içinde, beklemeden: telefon yalnız böyle izin verir
