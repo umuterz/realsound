@@ -100,7 +100,7 @@ function route() {
 }
 route(); Object.assign(lv, goal);
 const marks = [['+10', 1], ['0', .75], ['10', .5], ['30', .25], ['∞', 0]];
-$('#desk').innerHTML = `<div class="lcd"><div><small id="lcd-ch"></small><b id="lcd-n"></b></div><canvas id="rta" aria-hidden="true"></canvas><div class="val"><b id="lcd-db"></b><small>dB</small></div></div>` +
+$('#desk').innerHTML = `<div class="lcd"><div><small id="lcd-ch"></small><b id="lcd-n"></b></div><canvas id="rta" aria-hidden="true"></canvas><div class="val"><b id="lcd-db"></b><small>dB</small></div><button type="button" id="play" aria-pressed="false" aria-label="Müziği başlat"><i aria-hidden="true"></i><span>Müzik</span></button></div>` +
   strips.map((x, i) => `<div class="ch" style="--c:${x.col}">
     <button type="button" class="key sel" data-k="sel" data-i="${i}" aria-label="${x.n}: ekranda göster">SEL</button>
     <label class="name" for="fd${i}">${x.n}</label>
@@ -173,8 +173,8 @@ function schedule() {
 }
 $('#play').onclick = async e => {
   playing = !playing;
-  e.target.textContent = playing ? 'Müziği durdur' : 'Müziği başlat';
-  e.target.setAttribute('aria-pressed', playing);
+  const d = e.currentTarget; d.setAttribute('aria-label', playing ? 'Müziği durdur' : 'Müziği başlat'); d.lastChild.textContent = playing ? 'Durdur' : 'Müzik';
+  d.setAttribute('aria-pressed', playing);
   if (!playing) { clearInterval(timer); ac.suspend(); return; }
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
