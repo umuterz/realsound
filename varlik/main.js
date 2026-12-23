@@ -40,9 +40,10 @@ function pick(n) {
   const [t, kit] = events[n];
   $('#kit').innerHTML = `<h3>${n}</h3><p>${t}</p><div class="gear">${Object.entries(kit).map(([a, b]) => `<button type="button" data-h="${a.split(' ')[0]}" aria-pressed="false"><b>${a}</b><span>${b}</span></button>`).join('')}</div><a class="btn" href="#teklif">Bu kurulum için teklif al</a>`;
 }
+const secili = new Set(); // hizmet kartlarından seçilenler; doluyken formdaki ihtiyaçları kartlar belirler
 function fill(n) {
   $('#f-tur').value = n;
-  if (events[n]) needs.forEach(i => i.checked = i.value in events[n][1]);
+  if (events[n] && !secili.size) needs.forEach(i => i.checked = i.value in events[n][1]);
   compose();
 }
 $('#tabs').onclick = e => { const n = e.target.dataset.n; if (n) pick(n); };
@@ -64,7 +65,7 @@ function videoKur() {
 video.onplaying = () => video.classList.add('acik');
 new IntersectionObserver(l => { mekanda = l[l.length - 1].isIntersecting; videoKur(); }, {rootMargin: '150px'}).observe($('#mekan'));
 $('#kit').onclick = e => {
-  if (e.target.closest('a')) return fill(current);
+  if (e.target.closest('a')) { secili.clear(); kartlar(); return fill(current); }
   const b = e.target.closest('[data-h]'); if (!b) return; lit = lit === b.dataset.h ? null : b.dataset.h;
   document.querySelectorAll('#kit [data-h]').forEach(x => x.setAttribute('aria-pressed', x.dataset.h === lit)); light(lit);
 };
@@ -83,6 +84,17 @@ function compose() {
 }
 $('#form').oninput = compose;
 $('#f-tur').onchange = e => fill(e.target.value);
+const ekle = [...document.querySelectorAll('.ekle')], [secB, secS] = $('#secim p').children, bos = [secB.textContent, secS.textContent];
+function kartlar() {
+  ekle.forEach(b => { const v = secili.has(b.dataset.ihtiyac); b.setAttribute('aria-pressed', v); b.lastChild.textContent = v ? 'Eklendi' : 'Teklife ekle'; });
+  const n = secili.size, ad = ekle.map(b => b.dataset.ihtiyac).filter(x => secili.has(x));
+  secB.textContent = n ? (n === ekle.length ? 'Eksiksiz kurulum' : n + ' hizmet seçtiniz') : bos[0]; secS.textContent = n ? ad.join(', ') : bos[1];
+  $('#hepsi').textContent = n === ekle.length ? 'Temizle' : 'Hepsini seç';
+}
+const formaYaz = () => { if (secili.size) needs.forEach(i => i.checked = secili.has(i.value)); else fill($('#f-tur').value); compose(); };
+$('#strips').onclick = e => { const b = e.target.closest('.ekle'); if (!b) return; const v = b.dataset.ihtiyac; secili.delete(v) || secili.add(v); kartlar(); formaYaz(); };
+$('#hepsi').onclick = () => { if (secili.size === ekle.length) secili.clear(); else ekle.forEach(b => secili.add(b.dataset.ihtiyac)); kartlar(); formaYaz(); };
+$('#needs').addEventListener('change', e => { if (!secili.size) return; e.target.checked ? secili.add(e.target.value) : secili.delete(e.target.value); kartlar(); });
 $('#form').onsubmit = e => { e.preventDefault(); window.open(`https://wa.me/${DATA.tel}?text=${encodeURIComponent(compose())}`, '_blank', 'noopener'); };
 { const d = new Date(); $('#f-tarih').min = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 pick('Konser'); fill('Konser');
@@ -378,7 +390,7 @@ function draw(t) {
   });
   if (card) band(cx, deck + bow * .3, room * .37); else {
   // DJ
-  const e = Math.min(u + (mob ? .3 : .16), room / 265), by = Math.sin(t * TAU / BEAT / 2) * 2 * e, fy = deck + bow * .45, hy = fy - 98 * e + by;
+  const e = Math.max(.05, Math.min(u + (mob ? .3 : .16), room / 265)), by = Math.sin(t * TAU / BEAT / 2) * 2 * e, fy = deck + bow * .45, hy = fy - 98 * e + by;
   c.fillStyle = c.strokeStyle = '#0c0c0e'; c.lineCap = 'round';
   c.beginPath(); c.ellipse(cx, hy, 10 * e, 12.5 * e, 0, 0, TAU); c.fill(); c.fillRect(cx - 4.5 * e, hy + 8 * e, 9 * e, 12 * e);
   c.beginPath(); c.moveTo(cx - 24 * e, fy - 40 * e); c.bezierCurveTo(cx - 28 * e, hy + 24 * e, cx - 22 * e, hy + 18 * e, cx - 5 * e, hy + 15 * e); c.lineTo(cx + 5 * e, hy + 15 * e); c.bezierCurveTo(cx + 22 * e, hy + 18 * e, cx + 28 * e, hy + 24 * e, cx + 24 * e, fy - 40 * e); c.fill();
