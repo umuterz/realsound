@@ -101,7 +101,8 @@ pick('Konser'); fill('Konser');
 
 /* ---------- Konsol: SEL kanalı ekrana alır, CUE tek başına bırakır, ON açar/kapatır ---------- */
 const strips = [['Ses', '#93ab66', .78], ['Işık', '#d8ab57', .8], ['LED', '#7fa3c7', .8], ['Sahne', '#c9775c', 1], ['Master', '#e9e5dc', .82]]
-  .map(([n, col, v]) => ({n, col, v, on: true}));
+  .map(([n, col, iyi]) => ({n, col, iyi, v: 0, on: true})); // müzik başlayana kadar hepsi kapalı; iyi: önerilen seviye
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const goal = {}, lv = {}; // hedef ve o anki seviye
 let cue = null, sel = 0;
 const dB = v => v <= .005 ? -Infinity : v >= .75 ? (v - .75) * 40 : v >= .5 ? (v - .75) * 40 : v >= .25 ? -10 - (.5 - v) * 80 : -30 - (.25 - v) * 120;
@@ -112,7 +113,7 @@ function route() {
 }
 route(); Object.assign(lv, goal);
 const marks = [['+10', 1], ['0', .75], ['10', .5], ['30', .25], ['∞', 0]];
-$('#desk').innerHTML = `<div class="lcd"><div><small id="lcd-ch"></small><b id="lcd-n"></b></div><canvas id="rta" aria-hidden="true"></canvas><div class="val"><b id="lcd-db"></b><small>dB</small></div><button type="button" id="play" aria-pressed="false" aria-label="Müziği başlat"><i aria-hidden="true"></i><span>Müzik</span></button></div>` +
+$('#desk').innerHTML = `<div class="lcd"><div><small id="lcd-ch"></small><b id="lcd-n"></b></div><canvas id="rta" aria-hidden="true"></canvas><p id="yon" aria-live="polite"></p><div class="val"><b id="lcd-db"></b><small>dB</small></div><button type="button" id="play" aria-pressed="false" aria-label="Müziği başlat"><i aria-hidden="true"></i><span>Müzik</span></button></div>` +
   strips.map((x, i) => `<div class="ch" style="--c:${x.col}">
     <button type="button" class="key sel" data-k="sel" data-i="${i}" aria-label="${x.n}: ekranda göster">SEL</button>
     <label class="name" for="fd${i}">${x.n}</label>
@@ -129,19 +130,39 @@ function panel() {
   const x = strips[sel]; $('#lcd-ch').textContent = sel < 4 ? 'CH ' + (sel + 1) : 'ST'; $('#lcd-n').textContent = x.n; $('#lcd-db').textContent = x.on ? dBtext(x.v) : 'OFF';
   $('.lcd').style.setProperty('--c', x.col);
 }
-panel();
+/* Açılış sırası: müzik başlar, Master kendiliğinden açılır; ziyaretçi Ses, Işık, LED, Sahne potlarını sırayla açar */
+let sira = -1, bitti = 0; const desk = $('#desk'), faders = chEls.map(e => e.querySelector('input')), surum = [];
+function yonlendir() {
+  while (sira >= 0 && sira < 4 && strips[sira].v > .3) sira++;
+  const x = strips[sira], kapali = sira < 0;
+  desk.classList.toggle('kapali', kapali); faders.forEach(f => f.disabled = kapali); desk.querySelectorAll('.key').forEach(b => b.disabled = kapali);
+  chEls.forEach((el, i) => el.classList.toggle('sirada', i === sira && i < 4));
+  clearTimeout(bitti); desk.classList.add('rehber');
+  $('#yon').innerHTML = kapali ? '<b>Sahne sizde</b>Müziği başlatın' : x && sira < 4 ? `<b>${sira + 1}. ${x.n}</b>Potu yukarı çekin` : '<b>Sahne hazır</b>Şimdi dilediğiniz gibi ayarlayın';
+  $('.lcd').style.setProperty('--c', kapali || sira > 3 ? '#d8ab57' : x.col);
+  if (sira > 3) bitti = setTimeout(() => { desk.classList.remove('rehber'); panel(); }, 3500);
+}
+function kaydir(i, v) { // potu yumuşakça yerine götürür
+  const n = surum[i] = (surum[i] || 0) + 1, a = strips[i].v, t0 = performance.now(), ms = still ? 1 : 700;
+  const adim = t => { if (surum[i] !== n) return; const p = Math.min(1, Math.max(0, (t - t0) / ms)); strips[i].v = a + (v - a) * p * p * (3 - 2 * p); faders[i].value = strips[i].v * 100; changed(); if (p < 1) requestAnimationFrame(adim); };
+  requestAnimationFrame(adim);
+}
+desk.onchange = () => { if (sira >= 0 && sira < 4) yonlendir(); };
+desk.addEventListener('click', e => { if (sira < 0 && !e.target.closest('#play')) { desk.classList.remove('dikkat'); void desk.offsetWidth; desk.classList.add('dikkat'); } });
+panel(); yonlendir();
+const SES = .85;
 function changed() {
-  route(); panel();
-  if (vol) vol.gain.setTargetAtTime(goal.Ses * .5, ac.currentTime, .03);
+  route(); panel(); if (desk.classList.contains('rehber') && sira < 0) $('.lcd').style.setProperty('--c', '#d8ab57');
+  if (vol) vol.gain.setTargetAtTime(goal.Ses * SES, ac.currentTime, .03);
   if (still) { Object.assign(lv, goal); draw(1.2); }
 }
-$('#desk').oninput = e => { sel = +e.target.id.slice(2); strips[sel].v = e.target.value / 100; changed(); };
+$('#desk').oninput = e => { sel = +e.target.id.slice(2); surum[sel] = (surum[sel] || 0) + 1; desk.classList.remove('rehber'); strips[sel].v = e.target.value / 100; changed(); };
 $('#desk').onclick = e => {
   const b = e.target.closest('.key'); if (!b) return; const i = +b.dataset.i;
   if (b.dataset.k === 'sel') sel = i; else if (b.dataset.k === 'on') strips[i].on = !strips[i].on; else cue = cue === i ? null : i;
   changed();
 };
-$('#desk').ondblclick = e => { if (e.target.type === 'range') { e.target.value = 75; $('#desk').oninput(e); } }; // çift tık: 0 dB
+$('#desk').ondblclick = e => { if (e.target.type === 'range') { e.target.value = 75; desk.oninput(e); desk.onchange(); } }; // çift tık: 0 dB
 function consoleTick(k) {
   const avg = eq.reduce((a, b) => a + b) / N, act = [avg * 1.45 * Math.min(1, lv.Ses * 3), lv.Işık * (.72 + .2 * k), lv.LED * (.5 + .6 * avg), lv.Sahne * .72];
   act.push(Math.max(act[0], act[1], act[2]) * .96);
@@ -156,7 +177,7 @@ function consoleTick(k) {
 }
 
 /* ---------- Müzik: tarayıcıda üretilen kısa döngü, telifsiz ---------- */
-let ac, vol, an, bins, timer, step = 0, next = 0, startAt = 0, playing = false, noise;
+let ac, vol, an, bins, timer, sessiz, step = 0, next = 0, startAt = 0, playing = false, noise;
 const BEAT = 60 / 118;
 function hit(t, kind, f) {
   const g = ac.createGain(); g.connect(vol);
@@ -167,39 +188,66 @@ function hit(t, kind, f) {
     len = kind === 'hat' ? .05 : .16; g.gain.setValueAtTime(kind === 'hat' ? .22 : .5, t);
   } else {
     o = ac.createOscillator(); o.connect(g);
-    if (kind === 'kick') { o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + .12); g.gain.setValueAtTime(.95, t); }
-    else { o.type = kind === 'bass' ? 'triangle' : 'sine'; o.frequency.value = f; len = kind === 'bass' ? .2 : .45; g.gain.setValueAtTime(kind === 'bass' ? .45 : .1, t); }
+    // Telefon hoparlörü 300 Hz altını vermez: davula vuruş sesi, basa üst tonlar, üste melodi eklenir
+    if (kind === 'kick') { o.frequency.setValueAtTime(950, t); o.frequency.exponentialRampToValueAtTime(170, t + .018); o.frequency.exponentialRampToValueAtTime(46, t + .13); g.gain.setValueAtTime(.9, t); }
+    else {
+      const [tip, ses, uzun, parlak] = {bass: ['sawtooth', .34, .22, 1100], pad: ['sawtooth', .085, .42, 2200], lead: ['square', .1, .3, 3200]}[kind], fl = ac.createBiquadFilter();
+      o.disconnect(); o.type = tip; o.frequency.value = f; fl.frequency.setValueAtTime(parlak, t); fl.frequency.exponentialRampToValueAtTime(parlak * .35, t + uzun); o.connect(fl); fl.connect(g); len = uzun; g.gain.setValueAtTime(ses, t);
+    }
   }
   g.gain.exponentialRampToValueAtTime(.001, t + len); o.start(t); o.stop(t + len + .02);
 }
 function schedule() {
-  while (next < ac.currentTime + .15) {
+  if (next < ac.currentTime) next = ac.currentTime + .02; // takılırsa geçmişi yığma
+  while (next < ac.currentTime + .25) {
     const s = step % 16, bar = Math.floor(step / 16) % 4, root = [55, 55, 43.65, 49][bar];
     if (s % 4 === 0) hit(next, 'kick');
     if (s % 8 === 4) hit(next, 'clap');
     if (s % 4 === 2) hit(next, 'hat');
     if ([2, 3, 6, 10, 11, 14].includes(s)) hit(next, 'bass', root * (s === 11 ? 2 : 1));
     if ([0, 3, 6, 10].includes(s)) for (const r of [4, 4.8, 6]) hit(next, 'pad', root * r);
+    const nota = [8, 0, 0, 9.6, 0, 0, 12, 0, 0, 0, 9.6, 0, 8, 0, 7.2, 0][s]; if (nota) hit(next, 'lead', root * nota);
     next += BEAT / 4; step++;
   }
 }
-$('#play').onclick = async e => {
+/* iPhone'un sessiz tuşu sayfada üretilen sesi keser: sayfa kendini müzik çalar olarak tanıtır.
+   Bunu bilmeyen eski iPhone'larda aynı işi arkada dönen sessiz bir kayıt görür. */
+function sesiAc() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  if (!navigator.audioSession && navigator.maxTouchPoints) {
+    if (!sessiz) {
+      const n = 8000, v = new DataView(new ArrayBuffer(44 + n)), yaz = (i, m) => [...m].forEach((h, j) => v.setUint8(i + j, h.charCodeAt(0)));
+      yaz(0, 'RIFF'); v.setUint32(4, 36 + n, true); yaz(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); yaz(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      sessiz = new Audio(URL.createObjectURL(new Blob([v], {type: 'audio/wav'}))); sessiz.loop = true;
+    }
+    sessiz.play().catch(() => {});
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+}
+$('#play').onclick = e => {
   playing = !playing;
   const d = e.currentTarget; d.setAttribute('aria-label', playing ? 'Müziği durdur' : 'Müziği başlat'); d.lastChild.textContent = playing ? 'Durdur' : 'Müzik';
-  d.setAttribute('aria-pressed', playing);
-  if (!playing) { clearInterval(timer); ac.suspend(); return; }
+  d.setAttribute('aria-pressed', playing); desk.classList.remove('dikkat');
+  strips.forEach(x => x.on = true); cue = null; sel = 0;
+  if (!playing) { clearInterval(timer); ac.suspend(); sessiz?.pause(); strips.forEach((x, i) => kaydir(i, 0)); sira = -1; return yonlendir(); }
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    vol = ac.createGain(); vol.gain.value = goal.Ses * .5; an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; bins = new Uint8Array(128);
+    vol = ac.createGain(); vol.gain.value = goal.Ses * SES; an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; bins = new Uint8Array(128);
     const lim = ac.createDynamicsCompressor(); vol.connect(lim); lim.connect(an); an.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  await ac.resume(); if (!playing) return ac.suspend();
+  sesiAc(); // dokunuşun içinde, beklemeden: telefon yalnız böyle izin verir
   step = 0; next = startAt = ac.currentTime + .06; clearInterval(timer); timer = setInterval(schedule, 40);
+  strips.slice(0, 4).forEach((x, i) => { surum[i] = (surum[i] || 0) + 1; x.v = 0; faders[i].value = 0; }); kaydir(4, strips[4].iyi);
+  sira = 0; yonlendir();
 };
+/* Sekme gizlenince müzik susar; dönünce ya da arama bitince ilk dokunuşta sürer */
+document.addEventListener('visibilitychange', () => { if (!playing) return; if (document.hidden) { ac.suspend(); sessiz?.pause(); } else sesiAc(); });
+for (const olay of ['touchend', 'click']) document.addEventListener(olay, () => { if (playing && ac.state !== 'running') sesiAc(); }, {passive: true});
 
 /* ---------- Sahne ---------- */
-let c, card = null; const cv = $('#stage'), hero = c = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let c, card = null; const cv = $('#stage'), hero = c = cv.getContext('2d');
 const LW = 208, LH = 100, led = document.createElement('canvas'), l = led.getContext('2d'); // LED ekran: çizim birimi 208x100, çözünürlük ekrandaki gerçek boyut
 const N = 15, eq = new Array(N).fill(.3);
 let W = 0, H = 0, seen = true, scale = 1, quality = 1, drawnAt = 0;
